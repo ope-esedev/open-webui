@@ -100,8 +100,10 @@ class OAuthClientRegistrationForm(BaseModel):
     url: str
     client_id: str
     client_name: str | None = None
+    oauth_client_id: str | None = None
     client_secret: str | None = None
     oauth_server_url: str | None = None
+    scope: str | None = None
 
 
 @router.post('/oauth/clients/register')
@@ -124,8 +126,9 @@ async def register_oauth_client(
                 request,
                 oauth_client_id,
                 oauth_server_url,
-                oauth_client_id=form_data.client_id,
+                oauth_client_id=form_data.oauth_client_id or form_data.client_id,
                 oauth_client_secret=form_data.client_secret,
+                scope=form_data.scope,
             )
         else:
             oauth_client_info = await get_oauth_client_info_with_dynamic_client_registration(

@@ -61,6 +61,7 @@
 	let oauthClientId = '';
 	let oauthClientSecret = '';
 	let oauthServerUrl = '';
+	let oauthScope = '';
 
 	let enable = true;
 	let loading = false;
@@ -85,18 +86,25 @@
 		}
 
 		// client_id is the tool server ID (used as the internal lookup key for both flows).
-		// For static, client_secret signals the backend to use the static credential path.
-		// The actual OAuth client_id/secret come from the connection info at save time.
+		// For static, client_secret signals the backend to use the static credential path;
+		// oauth_client_id/scope carry the provider-specific values.
 		const formData: {
 			url: string;
 			client_id: string;
+			oauth_client_id?: string;
 			client_secret?: string;
 			oauth_server_url?: string;
+			scope?: string;
 		} = {
 			url: url,
 			client_id: id,
 			...(auth_type === 'oauth_2.1_static'
-				? { client_secret: oauthClientSecret, oauth_server_url: oauthServerUrl }
+				? {
+						client_secret: oauthClientSecret,
+						oauth_client_id: oauthClientId,
+						oauth_server_url: oauthServerUrl,
+						scope: oauthScope
+					}
 				: {})
 		};
 
@@ -347,9 +355,10 @@
 					? {
 							oauth_client_id: oauthClientId,
 							oauth_client_secret: oauthClientSecret,
-							oauth_server_url: oauthServerUrl
+							oauth_server_url: oauthServerUrl,
+							oauth_scope: oauthScope
 						}
-					: {})
+						: {})
 			}
 		};
 
@@ -377,6 +386,7 @@
 		oauthClientId = '';
 		oauthClientSecret = '';
 		oauthServerUrl = '';
+		oauthScope = '';
 
 		enable = true;
 		functionNameFilterList = '';
@@ -404,6 +414,7 @@
 			oauthClientId = connection.info?.oauth_client_id ?? '';
 			oauthClientSecret = connection.info?.oauth_client_secret ?? '';
 			oauthServerUrl = connection.info?.oauth_server_url ?? '';
+			oauthScope = connection.info?.oauth_scope ?? connection.info?.scope ?? '';
 
 			enable = connection.config?.enable ?? true;
 			functionNameFilterList = connection.config?.function_name_filter_list ?? '';
@@ -732,29 +743,38 @@
 											>
 												{$i18n.t('Uses OAuth 2.1 Dynamic Client Registration')}
 											</div>
-										{:else if auth_type === 'oauth_2.1_static'}
-											<div class="flex flex-col gap-1.5 w-full mt-0.5">
-												<SensitiveInput
-													bind:value={oauthClientId}
-													placeholder={$i18n.t('Client ID')}
-													required={false}
+									{:else if auth_type === 'oauth_2.1_static'}
+										<div class="flex flex-col gap-1.5 w-full mt-0.5">
+											<SensitiveInput
+												bind:value={oauthClientId}
+												placeholder={$i18n.t('Client ID')}
+												required={false}
+											/>
+											<SensitiveInput
+												bind:value={oauthClientSecret}
+												placeholder={$i18n.t('Client Secret')}
+												required={false}
+											/>
+											<div class="flex flex-1 items-center">
+												<input
+													class={`w-full text-sm bg-transparent ${($settings?.highContrastMode ?? false) ? 'placeholder:text-gray-700 dark:placeholder:text-gray-100' : 'outline-hidden placeholder:text-gray-300 dark:placeholder:text-gray-700'}`}
+													type="text"
+													bind:value={oauthServerUrl}
+													placeholder={$i18n.t('OAuth Server URL')}
+													autocomplete="off"
 												/>
-												<SensitiveInput
-													bind:value={oauthClientSecret}
-													placeholder={$i18n.t('Client Secret')}
-													required={false}
-												/>
-												<div class="flex flex-1 items-center">
-													<input
-														class={`w-full text-sm bg-transparent ${($settings?.highContrastMode ?? false) ? 'placeholder:text-gray-700 dark:placeholder:text-gray-100' : 'outline-hidden placeholder:text-gray-300 dark:placeholder:text-gray-700'}`}
-														type="text"
-														bind:value={oauthServerUrl}
-														placeholder={$i18n.t('OAuth Server URL')}
-														autocomplete="off"
-													/>
-												</div>
 											</div>
-										{/if}
+											<div class="flex flex-1 items-center">
+												<input
+													class={`w-full text-sm bg-transparent ${($settings?.highContrastMode ?? false) ? 'placeholder:text-gray-700 dark:placeholder:text-gray-100' : 'outline-hidden placeholder:text-gray-300 dark:placeholder:text-gray-700'}`}
+													type="text"
+													bind:value={oauthScope}
+													placeholder={$i18n.t('OAuth Scope')}
+													autocomplete="off"
+												/>
+											</div>
+										</div>
+									{/if}
 									</div>
 								</div>
 							</div>

@@ -2694,6 +2694,8 @@ async def register_client(request, client_id: str) -> bool:
             info = connection.get('info', {})
             oauth_client_id = info.get('oauth_client_id') or ''
             oauth_client_secret = info.get('oauth_client_secret') or ''
+            oauth_server_url = info.get('oauth_server_url') or server_url
+            oauth_scope = info.get('oauth_scope') or info.get('scope') or None
             if not oauth_client_id or not oauth_client_secret:
                 # Fall back to blob for backward compatibility
                 existing_client_info = info.get('oauth_client_info', '')
@@ -2703,12 +2705,14 @@ async def register_client(request, client_id: str) -> bool:
                 existing_data = decrypt_data(existing_client_info)
                 oauth_client_id = oauth_client_id or existing_data.get('client_id', '')
                 oauth_client_secret = oauth_client_secret or existing_data.get('client_secret', '')
+                oauth_scope = oauth_scope or existing_data.get('scope')
             oauth_client_info = await get_oauth_client_info_with_static_credentials(
                 request,
                 client_id,
-                server_url,
+                oauth_server_url,
                 oauth_client_id=oauth_client_id,
                 oauth_client_secret=oauth_client_secret,
+                scope=oauth_scope,
             )
         else:
             oauth_client_info = await get_oauth_client_info_with_dynamic_client_registration(

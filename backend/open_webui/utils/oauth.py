@@ -532,6 +532,7 @@ async def get_oauth_client_info_with_static_credentials(
     oauth_server_url: str,
     oauth_client_id: str,
     oauth_client_secret: str,
+    scope: str | None = None,
 ) -> OAuthClientInformationFull:
     """
     Build an OAuthClientInformationFull from user-provided static credentials.
@@ -561,11 +562,17 @@ async def get_oauth_client_info_with_static_credentials(
                             log.error(f'Error parsing OAuth metadata from {url}: {e}')
                             continue
 
+        # Prefer an admin-provided scope for static OAuth clients. This is required
+        # for providers like Microsoft Entra ID v2.0, where the token endpoint
+        # rejects authorization-code exchanges that omit the `scope` form field.
+        scope = scope.strip() if scope else None
+
         # Use scopes from the Protected Resource Metadata (RFC 9728) if available.
         # Unlike the Authorization Server's scopes_supported (which is a full catalog
         # of every scope the server can grant), the PRM scopes_supported represents
         # what this specific resource requires — making it safe to request them all.
-        scope = ' '.join(resource_metadata.scopes_supported) if resource_metadata.scopes_supported else None
+        if not scope:
+            scope = ' '.join(resource_metadata.scopes_supported) if resource_metadata.scopes_supported else None
 
         # Determine token_endpoint_auth_method
         token_endpoint_auth_method = 'client_secret_post'
@@ -612,6 +619,8 @@ def resolve_oauth_client_info(connection: dict) -> dict:
         if info.get('oauth_client_id') and info.get('oauth_client_secret'):
             data['client_id'] = info['oauth_client_id']
             data['client_secret'] = info['oauth_client_secret']
+        if info.get('oauth_scope') or info.get('scope'):
+            data['scope'] = info.get('oauth_scope') or info.get('scope')
 
     return data
 
@@ -966,6 +975,8 @@ class OAuthClientManager:
         kwargs = {}
         if client_info.resource:
             kwargs['resource'] = client_info.resource
+        if client_info.scope:
+            kwargs['scope'] = client_info.scope
         return await client.authorize_redirect(request, redirect_uri_str, **kwargs)
 
     async def handle_callback(self, request, client_id: str, user_id: str, response):
@@ -985,6 +996,8 @@ class OAuthClientManager:
             token_kwargs = {}
             if client_info and client_info.resource:
                 token_kwargs['resource'] = client_info.resource
+            if client_info and client_info.scope:
+                token_kwargs['scope'] = client_info.scope
             token = await client.authorize_access_token(request, **token_kwargs)
 
             # Validate that we received a proper token response
